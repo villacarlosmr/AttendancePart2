@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR Attendance Pass Generator (CDN)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#f6f7f9; --card:#fff; --muted:#6b7280; --text:#111827; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; background:var(--bg); color:var(--text); }
+    .container { max-width: 1000px; margin: 24px auto; padding: 16px; }
+    .card { background:var(--card); border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.06); padding: 20px; }
+    h1 { font-size: 28px; margin: 0 0 8px; }
+    p { color: var(--muted); margin-top: 0; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 800px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    label { display:block; font-size: 14px; font-weight:600; margin-bottom:6px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 12px; outline: none; font-size:14px; }
+    textarea { height: 96px; resize: vertical; }
+    .row { display:flex; gap:10px; flex-wrap: wrap; }
+    .btn { border: none; border-radius: 12px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background:#111827; color:#fff; }
+    .btn-outline { background:#fff; border:1px solid #e5e7eb; color:#111827; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .qr-wrap { background:#fff; border:1px dashed #e5e7eb; border-radius: 16px; display:flex; align-items:center; justify-content:center; padding: 16px; min-height: 260px; }
+    .panel { background:#f3f4f6; border-radius: 16px; padding: 14px; }
+    .footer { margin-top: 16px; font-size: 12px; color: var(--muted); }
+    .two { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 800px) { .two { grid-template-columns: 360px 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>QR Attendance Pass Generator</h1>
+      <p>Generates a QR that opens your Google Form with fields pre-filled. <span class="muted">If the QR does not appear, press Reset Defaults below.</span></p>
+
+      <div class="two">
+        <div class="panel">
+          <div class="grid">
+            <div>
+              <label>Student Name</label>
+              <input id="student" placeholder="e.g., Mathias Villacarlos" />
+            </div>
+            <div>
+              <label>Subject Name/Code</label>
+              <input id="subject" placeholder="e.g., Math 101" />
+            </div>
+            <div>
+              <label>Date</label>
+              <input id="date" type="date" />
+            </div>
+            <div>
+              <label>Time <span class="muted">(optional)</span></label>
+              <input id="time" placeholder="e.g., 08:00 AM" />
+            </div>
+            <div>
+              <label>Attendance Status</label>
+              <select id="status">
+                <option>Present</option>
+                <option>Absent</option>
+                <option>Late</option>
+              </select>
+            </div>
+            <div>
+              <label>Remarks <span class="muted">(optional)</span></label>
+              <input id="remarks" placeholder="e.g., excused, medical" />
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:12px">
+            <button class="btn btn-primary" id="gen">Generate</button>
+            <button class="btn btn-outline" id="dl">Download QR</button>
+            <button class="btn btn-outline" id="copy">Copy Link</button>
+            <button class="btn btn-outline" id="reset">Reset Defaults</button>
+          </div>
+          <p class="muted" style="margin-top:8px">Tip: Print or save the QR and show it to the teacher. Scanning opens the pre-filled form.</p>
+        </div>
+
+        <div>
+          <div class="qr-wrap" id="qrWrap"></div>
+          <div style="margin-top:12px">
+            <label>Generated Pre-filled Link</label>
+            <textarea id="link" readonly></textarea>
+          </div>
+        </div>
+      </div>
+
+      <details style="margin-top:16px" open>
+        <summary><strong>Admin Config (Base URL & entry IDs)</strong></summary>
+        <div class="grid" style="margin-top:12px">
+          <div class="panel">
+            <label>Google Form Base URL (use your <code>Get pre-filled link</code> URL)</label>
+            <input id="baseUrl" />
+            <p class="muted">Example: <code>https://docs.google.com/forms/d/e/XXXXX/viewform?usp=pp_url</code></p>
+          </div>
+          <div class="panel">
+            <div class="grid">
+              <div>
+                <label>Student entry ID</label>
+                <input id="entryStudent" />
+              </div>
+              <div>
+                <label>Subject entry ID</label>
+                <input id="entrySubject" />
+              </div>
+              <div>
+                <label>Date entry ID</label>
+                <input id="entryDate" />
+              </div>
+              <div>
+                <label>Time entry ID <span class="muted">(optional)</span></label>
+                <input id="entryTime" />
+              </div>
+              <div>
+                <label>Status entry ID</label>
+                <input id="entryStatus" />
+              </div>
+              <div>
+                <label>Remarks entry ID</label>
+                <input id="entryRemarks" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="footer">
+        Workflow: Student generates QR → Teacher scans → Form opens pre-filled → Submit.
+      </div>
+    </div>
+  </div>
+
+  <!-- Reliable CDN for QRCodeJS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-MmLQZK8W1xZbQ3WQJpP7o0d7x8yq8I9mECkzQW+G7Zb8pXlV1qfVwqQJmY0x6kQpQw1mWJ5a3k6lKfM2d3r4xw==" crossorigin="anonymous"></script>
+
+  <script>
+    const defaults = {
+      baseUrl: "https://docs.google.com/forms/d/e/1FAIpQLScZH_KJuUtYtK_y639bX1_Q60HyvGaTIN49nsmZbe3yMvY_Ag/viewform?usp=pp_url",
+      entries: {
+        student: "entry.1944496878",
+        subject: "entry.917863990",
+        date: "entry.1646026775",
+        time: "",
+        status: "entry.661840932",
+        remarks: "entry.1098354233"
+      }
+    };
+
+    const el = (id) => document.getElementById(id);
+    function applyDefaults() {
+      el("baseUrl").value = defaults.baseUrl;
+      el("entryStudent").value = defaults.entries.student;
+      el("entrySubject").value = defaults.entries.subject;
+      el("entryDate").value = defaults.entries.date;
+      el("entryTime").value = defaults.entries.time;
+      el("entryStatus").value = defaults.entries.status;
+      el("entryRemarks").value = defaults.entries.remarks;
+    }
+    applyDefaults();
+
+    function buildUrl() {
+      const baseUrl = el("baseUrl").value.trim();
+      const map = {
+        student: el("entryStudent").value.trim(),
+        subject: el("entrySubject").value.trim(),
+        date: el("entryDate").value.trim(),
+        time: el("entryTime").value.trim(),
+        status: el("entryStatus").value.trim(),
+        remarks: el("entryRemarks").value.trim()
+      };
+      const student = el("student").value.trim();
+      const subject = el("subject").value.trim();
+      const date = el("date").value.trim();
+      const time = el("time").value.trim();
+      const status = el("status").value.trim();
+      const remarks = el("remarks").value.trim();
+
+      const params = new URLSearchParams();
+      if (map.student && student) params.set(map.student, student);
+      if (map.subject && subject) params.set(map.subject, subject);
+      if (map.date && date) params.set(map.date, date);
+      if (map.time && time) params.set(map.time, time);
+      if (map.status && status) params.set(map.status, status);
+      if (map.remarks && remarks) params.set(map.remarks, remarks);
+
+      return baseUrl + (baseUrl.includes('?') ? '&' : '?') + params.toString();
+    }
+
+    function renderQR(url) {
+      const wrap = el("qrWrap");
+      wrap.innerHTML = "";
+      if (typeof QRCode === "undefined") {
+        wrap.innerHTML = "<div style='color:#b91c1c'>QR library failed to load. Check your internet or CDN blocking.</div>";
+        return;
+      }
+      new QRCode(wrap, { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+      el("link").value = url;
+    }
+
+    el("gen").addEventListener("click", () => {
+      renderQR(buildUrl());
+    });
+    el("copy").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(el("link").value); alert("Link copied!"); }
+      catch (e) { alert("Couldn't copy. Select and copy manually."); }
+    });
+    el("dl").addEventListener("click", () => {
+      const canvas = el("qrWrap").querySelector("canvas");
+      if (!canvas) return alert("Generate the QR first.");
+      const a = document.createElement("a");
+      const student = el("student").value || "QR";
+      const subject = el("subject").value || "subject";
+      const date = el("date").value || "date";
+      a.download = `${student}-${subject}-${date}.png`.replace(/\s+/g, "_");
+      a.href = canvas.toDataURL();
+      a.click();
+    });
+    el("reset").addEventListener("click", () => {
+      applyDefaults();
+      renderQR(buildUrl());
+    });
+
+    // initial render
+    renderQR(buildUrl());
+  </script>
+</body>
+</html>
